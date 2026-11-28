@@ -114,7 +114,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
             initial="initial"
             animate="animate"
             exit="exit"
-            className="fixed inset-0 z-50 flex flex-col md:flex-row bg-white text-[#2D2A26] font-sans overflow-hidden"
+            className="fixed inset-0 z-50 flex flex-col md:flex-row bg-white dark:bg-black text-[#2D2A26] dark:text-[#F5F5F4] font-sans overflow-hidden"
         >
             <Toast {...toast} onClose={hideToast} />
 
@@ -189,76 +189,76 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
             </div>
 
             {/* --- RIGHT COLUMN: FORM SIDE --- */}
-            <div className="flex-1 bg-white overflow-y-auto w-full">
+            <div className="flex-1 bg-white dark:bg-black overflow-y-auto w-full">
                 <div className="max-w-2xl mx-auto px-6 py-10 md:p-16 lg:p-24 min-h-full flex flex-col justify-center">
 
                     <motion.div variants={contentVariants} initial="initial" animate="animate">
                         <div className="mb-8 text-center md:text-left">
-                            <h1 className="font-serif text-3xl md:text-4xl text-[#3D3028] mb-2 font-medium">Edit Profile</h1>
-                            <p className="text-[#3D3028]/50 text-sm">Update your personal details.</p>
+                            <h1 className="font-serif text-3xl md:text-4xl text-[#3D3028] dark:text-[#F5F5F4] mb-2 font-medium">Edit Profile</h1>
+                            <p className="text-[#3D3028]/50 dark:text-[#F5F5F4]/50 text-sm">Update your personal details.</p>
                         </div>
 
                         <form onSubmit={handleUpdateProfile} className="space-y-5">
 
                             {/* Input Group: Full Name */}
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-[#3D3028]/40 uppercase tracking-widest ml-1">
+                                <label className="text-[10px] font-bold text-[#3D3028]/40 dark:text-[#F5F5F4]/40 uppercase tracking-widest ml-1">
                                     Full Name
                                 </label>
-                                <div className="bg-white p-3 md:p-3.5 rounded-xl shadow-sm border border-[#3D3028]/10 flex items-center gap-3 focus-within:ring-2 focus-within:ring-[#6B8E6D]/10 focus-within:border-[#6B8E6D]/30 transition-all">
-                                    <User size={16} className="text-[#3D3028]/30" />
+                                <div className="bg-white dark:bg-[#141414] p-3 md:p-3.5 rounded-xl shadow-sm border border-[#3D3028]/10 dark:border-white/10 flex items-center gap-3 focus-within:ring-2 focus-within:ring-[#6B8E6D]/10 focus-within:border-[#6B8E6D]/30 transition-all">
+                                    <User size={16} className="text-[#3D3028]/30 dark:text-[#F5F5F4]/30" />
                                     <input
                                         type="text"
                                         value={fullName}
                                         onChange={(e) => setFullName(e.target.value)}
                                         placeholder="John Doe"
-                                        className="flex-1 bg-transparent outline-none text-sm text-[#3D3028] placeholder-[#3D3028]/20 font-medium"
+                                        className="flex-1 bg-transparent outline-none text-sm text-[#3D3028] dark:text-[#F5F5F4] placeholder-[#3D3028]/20 dark:placeholder-[#F5F5F4]/25 font-medium"
                                     />
                                 </div>
                             </div>
 
                             {/* Input Group: Username */}
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-[#3D3028]/40 uppercase tracking-widest ml-1">
+                                <label className="text-[10px] font-bold text-[#3D3028]/40 dark:text-[#F5F5F4]/40 uppercase tracking-widest ml-1">
                                     Username
                                 </label>
-                                <div className="bg-white p-3 md:p-3.5 rounded-xl shadow-sm border border-[#3D3028]/10 flex items-center gap-3 focus-within:ring-2 focus-within:ring-[#6B8E6D]/10 focus-within:border-[#6B8E6D]/30 transition-all">
-                                    <AtSign size={16} className="text-[#3D3028]/30" />
+                                <div className="bg-white dark:bg-[#141414] p-3 md:p-3.5 rounded-xl shadow-sm border border-[#3D3028]/10 dark:border-white/10 flex items-center gap-3 focus-within:ring-2 focus-within:ring-[#6B8E6D]/10 focus-within:border-[#6B8E6D]/30 transition-all">
+                                    <AtSign size={16} className="text-[#3D3028]/30 dark:text-[#F5F5F4]/30" />
                                     <input
                                         type="text"
                                         value={username}
                                         onChange={(e) => setUsername(e.target.value)}
                                         placeholder="username"
-                                        className="flex-1 bg-transparent outline-none text-sm text-[#3D3028] placeholder-[#3D3028]/20 font-medium"
+                                        className="flex-1 bg-transparent outline-none text-sm text-[#3D3028] dark:text-[#F5F5F4] placeholder-[#3D3028]/20 dark:placeholder-[#F5F5F4]/25 font-medium"
                                     />
                                 </div>
                             </div>
 
                             {/* Input Group: Website */}
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-[#3D3028]/40 uppercase tracking-widest ml-1">
+                                <label className="text-[10px] font-bold text-[#3D3028]/40 dark:text-[#F5F5F4]/40 uppercase tracking-widest ml-1">
                                     Website
                                 </label>
-                                <div className="bg-white p-3 md:p-3.5 rounded-xl shadow-sm border border-[#3D3028]/10 flex items-center gap-3 focus-within:ring-2 focus-within:ring-[#6B8E6D]/10 focus-within:border-[#6B8E6D]/30 transition-all">
-                                    <Globe size={16} className="text-[#3D3028]/30" />
+                                <div className="bg-white dark:bg-[#141414] p-3 md:p-3.5 rounded-xl shadow-sm border border-[#3D3028]/10 dark:border-white/10 flex items-center gap-3 focus-within:ring-2 focus-within:ring-[#6B8E6D]/10 focus-within:border-[#6B8E6D]/30 transition-all">
+                                    <Globe size={16} className="text-[#3D3028]/30 dark:text-[#F5F5F4]/30" />
                                     <input
                                         type="url"
                                         value={website}
                                         onChange={(e) => setWebsite(e.target.value)}
                                         placeholder="https://your-site.com"
-                                        className="flex-1 bg-transparent outline-none text-sm text-[#3D3028] placeholder-[#3D3028]/20 font-medium"
+                                        className="flex-1 bg-transparent outline-none text-sm text-[#3D3028] dark:text-[#F5F5F4] placeholder-[#3D3028]/20 dark:placeholder-[#F5F5F4]/25 font-medium"
                                     />
                                 </div>
                             </div>
 
                             {/* Read-Only: Email */}
                             <div className="space-y-1.5 opacity-60 pointer-events-none">
-                                <label className="text-[10px] font-bold text-[#3D3028]/40 uppercase tracking-widest ml-1">
+                                <label className="text-[10px] font-bold text-[#3D3028]/40 dark:text-[#F5F5F4]/40 uppercase tracking-widest ml-1">
                                     Email Address
                                 </label>
-                                <div className="bg-[#F8F5F1] p-3 md:p-3.5 rounded-xl border border-[#3D3028]/5 flex items-center gap-3">
-                                    <Mail size={16} className="text-[#3D3028]/30" />
-                                    <span className="flex-1 text-[#3D3028]/60 text-sm font-medium">{user?.email}</span>
+                                <div className="bg-[#F8F5F1] dark:bg-[#141414] p-3 md:p-3.5 rounded-xl border border-[#3D3028]/5 dark:border-white/10 flex items-center gap-3">
+                                    <Mail size={16} className="text-[#3D3028]/30 dark:text-[#F5F5F4]/30" />
+                                    <span className="flex-1 text-[#3D3028]/60 dark:text-[#F5F5F4]/60 text-sm font-medium">{user?.email}</span>
                                 </div>
                             </div>
 
@@ -278,7 +278,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
                                         onClick={() => {
                                             onNavigate?.('admin');
                                         }}
-                                        className="w-full py-3.5 bg-[#3D3028] text-[#F9F7F2] rounded-xl font-bold uppercase tracking-widest text-[10px] shadow-lg hover:bg-[#2C1810] transition-colors flex items-center justify-center gap-2"
+                                        className="w-full py-3.5 bg-[#3D3028] dark:bg-white/10 text-[#F9F7F2] rounded-xl font-bold uppercase tracking-widest text-[10px] shadow-lg hover:bg-[#2C1810] dark:hover:bg-white/20 transition-colors flex items-center justify-center gap-2"
                                     >
                                         <LayoutDashboard size={14} />
                                         Admin Panel
@@ -288,7 +288,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
                                 <button
                                     type="button"
                                     onClick={() => setShowLogoutConfirm(true)}
-                                    className="w-full py-3.5 text-[#3D3028]/40 hover:text-[#B91C1C] font-bold uppercase tracking-widest text-[10px] transition-colors"
+                                    className="w-full py-3.5 text-[#3D3028]/40 dark:text-[#F5F5F4]/50 hover:text-[#B91C1C] dark:hover:text-red-400 font-bold uppercase tracking-widest text-[10px] transition-colors"
                                 >
                                     Sign Out
                                 </button>
@@ -307,16 +307,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setShowLogoutConfirm(false)}
-                            className="absolute inset-0 bg-[#3D3028]/40 backdrop-blur-sm"
+                            className="absolute inset-0 bg-[#3D3028]/40 dark:bg-black/70 backdrop-blur-sm"
                         />
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.95, opacity: 0 }}
-                            className="bg-white w-full max-w-sm rounded-2xl p-8 shadow-2xl relative z-10 text-center"
+                            className="bg-white dark:bg-[#141414] dark:border dark:border-white/10 w-full max-w-sm rounded-2xl p-8 shadow-2xl relative z-10 text-center"
                         >
-                            <h3 className="font-serif text-2xl text-[#3D3028] mb-2">Leaving so soon?</h3>
-                            <p className="text-[#3D3028]/50 text-sm mb-8">
+                            <h3 className="font-serif text-2xl text-[#3D3028] dark:text-[#F5F5F4] mb-2">Leaving so soon?</h3>
+                            <p className="text-[#3D3028]/50 dark:text-[#F5F5F4]/50 text-sm mb-8">
                                 Any unsaved changes will be lost.
                             </p>
                             <div className="flex flex-col gap-3">
@@ -328,7 +328,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
                                 </button>
                                 <button
                                     onClick={() => setShowLogoutConfirm(false)}
-                                    className="w-full py-3 text-[#3D3028]/60 hover:bg-[#3D3028]/5 rounded-xl font-bold uppercase text-[10px] tracking-widest"
+                                    className="w-full py-3 text-[#3D3028]/60 dark:text-[#F5F5F4]/60 hover:bg-[#3D3028]/5 dark:hover:bg-white/10 rounded-xl font-bold uppercase text-[10px] tracking-widest"
                                 >
                                     Cancel
                                 </button>
