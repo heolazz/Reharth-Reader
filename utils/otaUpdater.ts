@@ -55,17 +55,33 @@ export async function checkOtaUpdate(
       }
 
       const release = await res.json();
-      const remoteVersion: string | undefined = release?.body?.trim();
+      const rawBody: string = release?.body?.trim() || '';
+      let remoteVersion: string | undefined = rawBody || undefined;
+      let checksum: string | undefined;
+
+      if (rawBody.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(rawBody);
+          remoteVersion = parsed.version;
+          checksum = parsed.checksum;
+        } catch {
+          // Keep rawBody fallback
+        }
+      }
+
       const zipAsset = Array.isArray(release?.assets)
         ? release.assets.find((a: any) => a?.name === 'dist.zip')
         : null;
       const downloadUrl: string | undefined = zipAsset?.browser_download_url;
+      if (!checksum && typeof zipAsset?.digest === 'string') {
+        checksum = zipAsset.digest.replace(/^sha256:/i, '');
+      }
 
-      if (!remoteVersion || !downloadUrl) {
+      if (!remoteVersion || !downloadUrl || !checksum) {
         return {
           status: 'error',
           currentVersion: activeVersion,
-          error: 'Release asset missing',
+          error: 'Release asset or checksum missing',
         };
       }
 
@@ -80,6 +96,7 @@ export async function checkOtaUpdate(
       const bundle = await CapacitorUpdater.download({
         url: downloadUrl,
         version: remoteVersion,
+        checksum,
       });
 
       await CapacitorUpdater.next({ id: bundle.id });

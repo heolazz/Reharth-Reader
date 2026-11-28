@@ -39,11 +39,16 @@ jobs:
         run: |
           mkdir -p ota-release
           (cd dist && zip -r ../ota-release/dist.zip .)
+          CHECKSUM=$(sha256sum ota-release/dist.zip | awk '{print $1}')
           cat <<EOF > ota-release/version.json
           {
             "version": "${{ github.run_number }}-${{ github.sha }}",
+            "checksum": "$CHECKSUM",
             "url": "https://github.com/${{ github.repository }}/releases/download/ota-latest/dist.zip"
           }
+          EOF
+          cat <<EOF > ota-release/release-body.json
+          {"version":"${{ github.run_number }}-${{ github.sha }}","checksum":"$CHECKSUM"}
           EOF
 
       - name: Publish OTA release
@@ -51,7 +56,7 @@ jobs:
         with:
           tag_name: ota-latest
           name: OTA Latest Bundle
-          body: "${{ github.run_number }}-${{ github.sha }}"
+          body_path: ota-release/release-body.json
           prerelease: true
           make_latest: false
           files: |
