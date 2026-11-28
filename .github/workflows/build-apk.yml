@@ -7,6 +7,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -29,7 +32,30 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_KEY }}
+          VITE_OTA_VERSION: ${{ github.run_number }}-${{ github.sha }}
         run: npm run build
+
+      - name: Package OTA bundle
+        run: |
+          mkdir -p ota-release
+          (cd dist && zip -r ../ota-release/dist.zip .)
+          cat <<EOF > ota-release/version.json
+          {
+            "version": "${{ github.run_number }}-${{ github.sha }}",
+            "url": "https://github.com/${{ github.repository }}/releases/download/ota-latest/dist.zip"
+          }
+          EOF
+
+      - name: Publish OTA release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ota-latest
+          name: OTA Latest Bundle
+          prerelease: true
+          make_latest: false
+          files: |
+            ota-release/dist.zip
+            ota-release/version.json
 
       - name: Sync Capacitor Android
         run: npx cap sync android
