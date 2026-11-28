@@ -1,5 +1,11 @@
 import { create } from 'zustand';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { supabase } from '../lib/supabase';
+
+const NATIVE_REDIRECT_URL = 'com.reharth.reader://login-callback';
+let nativeAuthListenerRegistered = false;
 
 interface User {
     id: string;
@@ -86,17 +92,35 @@ export const useAuthStore = create<AuthState>((set) => ({
     signInWithProvider: async (provider) => {
         set({ loading: true });
         try {
-            const { error } = await supabase.auth.signInWithOAuth({
-                provider: provider,
-                options: {
-                    redirectTo: window.location.origin,
-                    queryParams: {
-                        access_type: 'offline',
-                        prompt: 'consent',
-                    },
+            if (Capacitor.isNativePlatform()) {
+                const { data, error } = await supabase.auth.signInWithOAuth({
+                    provider: provider,
+                    options: {
+                        redirectTo: NATIVE_REDIRECT_URL,
+                        skipBrowserRedirect: true,
+                        queryParams: {
+                            access_type: 'offline',
+                            prompt: 'consent',
+                        },
+                    }
+                });
+                if (error) throw error;
+                if (data?.url) {
+                    await Browser.open({ url: data.url });
                 }
-            });
-            if (error) throw error;
+            } else {
+                const { error } = await supabase.auth.signInWithOAuth({
+                    provider: provider,
+                    options: {
+                        redirectTo: window.location.origin,
+                        queryParams: {
+                            access_type: 'offline',
+                            prompt: 'consent',
+                        },
+                    }
+                });
+                if (error) throw error;
+            }
         } catch (error: any) {
             console.error('Provider login failed', error);
             set({ loading: false });
@@ -148,6 +172,50 @@ export const useAuthStore = create<AuthState>((set) => ({
             set({ user, isAuthenticated: true, loading: false });
         } else {
             set({ user: null, isAuthenticated: false, loading: false });
+        }
+
+        // Listen for native deep-link OAuth callbacks
+        if (Capacitor.isNativePlatform() && !nativeAuthListenerRegistered) {
+            nativeAuthListenerRegistered = true;
+
+            CapApp.addListener('appUrlOpen', async ({ url }) => {
+                if (!url.startsWith(NATIVE_REDIRECT_URL)) return;
+
+                try {
+                    await Browser.close().catch(() => {});
+
+                    const parsed = new URL(url);
+                    const code = parsed.searchParams.get('code');
+
+                    if (code) {
+                        const { error } = await supabase.auth.exchangeCodeForSession(code);
+                        if (error) throw error;
+                        return;
+                    }
+
+                    const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+                    const accessToken = hashParams.get('access_token');
+                    const refreshToken = hashParams.get('refresh_token');
+
+                    if (accessToken && refreshToken) {
+                        const { error } = await supabase.auth.setSession({
+                            access_token: accessToken,
+                            refresh_token: refreshToken,
+                        });
+                        if (error) throw error;
+                    }
+                } catch (err) {
+                    console.error('Failed to handle native OAuth callback', err);
+                    set({ loading: false });
+                }
+            });
+
+            Browser.addListener('browserFinished', async () => {
+                const { data: { session: currentSession } } = await supabase.auth.getSession();
+                if (!currentSession) {
+                    set({ loading: false });
+                }
+            });
         }
 
         // Listen for changes
