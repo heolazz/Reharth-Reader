@@ -1,22 +1,113 @@
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
-const OTA_VERSION_URL =
-  'https://github.com/heolazz/Reharth-Reader/releases/download/ota-latest/version.json';
-
-interface RemoteOtaManifest {
-  version: string;
-  url: string;
-}
+const OTA_RELEASE_API =
+  'https://api.github.com/repos/heolazz/Reharth-Reader/releases/tags/ota-latest';
 
 export interface OtaUpdateInfo {
   bundleId: string;
   version: string;
 }
 
+export interface OtaCheckResult {
+  status: 'web' | 'up-to-date' | 'update-ready' | 'error';
+  currentVersion: string;
+  remoteVersion?: string;
+  bundleId?: string;
+  error?: string;
+}
+
+let otaListenerRegistered = false;
+let checkInFlight: Promise<OtaCheckResult> | null = null;
+
 /**
- * Checks for self-hosted OTA web bundle updates on native platforms.
- * Stages the update for next launch and notifies the UI so the user can apply immediately.
+ * Checks GitHub Release `ota-latest` for a newer web bundle and downloads it.
+ */
+export async function checkOtaUpdate(
+  onUpdateReady?: (info: OtaUpdateInfo) => void
+): Promise<OtaCheckResult> {
+  if (!Capacitor.isNativePlatform()) {
+    return { status: 'web', currentVersion: 'web' };
+  }
+
+  if (checkInFlight) return checkInFlight;
+
+  checkInFlight = (async (): Promise<OtaCheckResult> => {
+    const current = await CapacitorUpdater.current();
+    const builtinVersion = import.meta.env.VITE_OTA_VERSION || 'builtin';
+    const activeVersion =
+      current.bundle.version === 'builtin'
+        ? builtinVersion
+        : current.bundle.version;
+
+    try {
+      const res = await fetch(`${OTA_RELEASE_API}?t=${Date.now()}`, {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+
+      if (!res.ok) {
+        return {
+          status: 'error',
+          currentVersion: activeVersion,
+          error: `HTTP ${res.status}`,
+        };
+      }
+
+      const release = await res.json();
+      const remoteVersion: string | undefined = release?.body?.trim();
+      const zipAsset = Array.isArray(release?.assets)
+        ? release.assets.find((a: any) => a?.name === 'dist.zip')
+        : null;
+      const downloadUrl: string | undefined = zipAsset?.browser_download_url;
+
+      if (!remoteVersion || !downloadUrl) {
+        return {
+          status: 'error',
+          currentVersion: activeVersion,
+          error: 'Release asset missing',
+        };
+      }
+
+      if (remoteVersion === activeVersion) {
+        return {
+          status: 'up-to-date',
+          currentVersion: activeVersion,
+          remoteVersion,
+        };
+      }
+
+      const bundle = await CapacitorUpdater.download({
+        url: downloadUrl,
+        version: remoteVersion,
+      });
+
+      await CapacitorUpdater.next({ id: bundle.id });
+      const info = { bundleId: bundle.id, version: remoteVersion };
+      onUpdateReady?.(info);
+
+      return {
+        status: 'update-ready',
+        currentVersion: activeVersion,
+        remoteVersion,
+        bundleId: bundle.id,
+      };
+    } catch (err: any) {
+      return {
+        status: 'error',
+        currentVersion: activeVersion,
+        error: err?.message || 'Network error',
+      };
+    } finally {
+      checkInFlight = null;
+    }
+  })();
+
+  return checkInFlight;
+}
+
+/**
+ * Initializes OTA updater on startup and re-checks when app returns to foreground.
  */
 export async function initOtaUpdater(
   onUpdateReady?: (info: OtaUpdateInfo) => void
@@ -25,41 +116,20 @@ export async function initOtaUpdater(
 
   try {
     await CapacitorUpdater.notifyAppReady();
-
-    const response = await CapacitorHttp.get({
-      url: `${OTA_VERSION_URL}?t=${Date.now()}`,
-      connectTimeout: 15000,
-      readTimeout: 15000,
-    });
-
-    if (response.status !== 200 || !response.data) return;
-
-    const manifest: RemoteOtaManifest =
-      typeof response.data === 'string'
-        ? JSON.parse(response.data)
-        : response.data;
-
-    if (!manifest?.version || !manifest?.url) return;
-
-    const current = await CapacitorUpdater.current();
-    const builtinVersion = import.meta.env.VITE_OTA_VERSION || '';
-    const activeVersion =
-      current.bundle.version === 'builtin'
-        ? builtinVersion
-        : current.bundle.version;
-
-    if (manifest.version === activeVersion) return;
-
-    const bundle = await CapacitorUpdater.download({
-      url: manifest.url,
-      version: manifest.version,
-    });
-
-    await CapacitorUpdater.next({ id: bundle.id });
-    onUpdateReady?.({ bundleId: bundle.id, version: manifest.version });
   } catch (err) {
-    console.warn('OTA update check skipped:', err);
+    console.warn('notifyAppReady failed:', err);
   }
+
+  if (!otaListenerRegistered) {
+    otaListenerRegistered = true;
+    CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        void checkOtaUpdate(onUpdateReady);
+      }
+    });
+  }
+
+  await checkOtaUpdate(onUpdateReady);
 }
 
 /**

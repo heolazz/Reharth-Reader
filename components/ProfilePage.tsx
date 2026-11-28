@@ -2,11 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     ArrowLeft, Camera, LogOut, Loader2,
-    User, Mail, Globe, AtSign, Quote, LayoutDashboard
+    User, Mail, Globe, AtSign, Quote, LayoutDashboard, RefreshCw
 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { Page } from '../types';
 import { useAuthStore } from '../stores/useAuthStore';
 import { Toast, useToast } from './Toast';
+import { checkOtaUpdate, applyOtaUpdate, OtaCheckResult } from '../utils/otaUpdater';
 
 interface ProfilePageProps {
     onBack: () => void;
@@ -23,6 +25,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
     const [website, setWebsite] = useState('');
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const [otaChecking, setOtaChecking] = useState(false);
+    const [otaResult, setOtaResult] = useState<OtaCheckResult | null>(null);
+    const isNativeApp = Capacitor.isNativePlatform();
+
+    const handleCheckUpdates = async () => {
+        setOtaChecking(true);
+        try {
+            const res = await checkOtaUpdate();
+            setOtaResult(res);
+            if (res.status === 'up-to-date') {
+                showToast('Aplikasi sudah versi terbaru', 'success');
+            } else if (res.status === 'error') {
+                showToast(`Gagal cek update: ${res.error}`, 'error');
+            }
+        } finally {
+            setOtaChecking(false);
+        }
+    };
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -292,6 +312,46 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
                                 >
                                     Sign Out
                                 </button>
+
+                                {isNativeApp && (
+                                    <div className="pt-4 mt-4 border-t border-[#3D3028]/10 dark:border-white/10 space-y-2">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div className="text-left">
+                                                <p className="text-[10px] font-bold uppercase tracking-widest text-[#3D3028]/40 dark:text-[#F5F5F4]/40">
+                                                    App Update
+                                                </p>
+                                                <p className="text-xs text-[#3D3028]/70 dark:text-[#F5F5F4]/70">
+                                                    {otaResult?.status === 'update-ready'
+                                                        ? `Versi baru siap (${otaResult.remoteVersion?.slice(0, 10)})`
+                                                        : otaResult?.status === 'up-to-date'
+                                                            ? `Sudah terbaru (${otaResult.currentVersion.slice(0, 10)})`
+                                                            : otaResult?.status === 'error'
+                                                                ? `Error: ${otaResult.error}`
+                                                                : 'Cek pembaruan OTA'}
+                                                </p>
+                                            </div>
+                                            {otaResult?.status === 'update-ready' && otaResult.bundleId ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => void applyOtaUpdate(otaResult.bundleId!)}
+                                                    className="px-3.5 py-2 rounded-xl bg-[#6B8E6D] hover:bg-[#5a7a5c] text-white text-[10px] font-bold uppercase tracking-widest"
+                                                >
+                                                    Terapkan
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    disabled={otaChecking}
+                                                    onClick={() => void handleCheckUpdates()}
+                                                    className="px-3.5 py-2 rounded-xl bg-[#F8F5F1] dark:bg-[#141414] border border-[#3D3028]/10 dark:border-white/10 text-[#3D3028] dark:text-[#F5F5F4] text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5"
+                                                >
+                                                    <RefreshCw size={12} className={otaChecking ? 'animate-spin' : ''} />
+                                                    {otaChecking ? 'Checking' : 'Check'}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </form>
                     </motion.div>

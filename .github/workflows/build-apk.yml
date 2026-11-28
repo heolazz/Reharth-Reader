@@ -51,6 +51,7 @@ jobs:
         with:
           tag_name: ota-latest
           name: OTA Latest Bundle
+          body: "${{ github.run_number }}-${{ github.sha }}"
           prerelease: true
           make_latest: false
           files: |
