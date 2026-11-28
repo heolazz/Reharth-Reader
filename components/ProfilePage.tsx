@@ -35,9 +35,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
             const res = await checkOtaUpdate();
             setOtaResult(res);
             if (res.status === 'up-to-date') {
-                showToast('Aplikasi sudah versi terbaru', 'success');
+                showToast("You're on the latest version", 'success');
             } else if (res.status === 'error') {
-                showToast(`Gagal cek update: ${res.error}`, 'error');
+                showToast(`Update check failed: ${res.error}`, 'error');
             }
         } finally {
             setOtaChecking(false);
@@ -322,12 +322,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
                                                 </p>
                                                 <p className="text-xs text-[#3D3028]/70 dark:text-[#F5F5F4]/70">
                                                     {otaResult?.status === 'update-ready'
-                                                        ? `Versi baru siap (${otaResult.remoteVersion?.slice(0, 10)})`
+                                                        ? `Update ready (${otaResult.remoteVersion?.slice(0, 10)})`
                                                         : otaResult?.status === 'up-to-date'
-                                                            ? `Sudah terbaru (${otaResult.currentVersion.slice(0, 10)})`
+                                                            ? `Up to date (${otaResult.currentVersion.slice(0, 10)})`
                                                             : otaResult?.status === 'error'
                                                                 ? `Error: ${otaResult.error}`
-                                                                : 'Cek pembaruan OTA'}
+                                                                : 'Check for app updates'}
                                                 </p>
                                             </div>
                                             {otaResult?.status === 'update-ready' && otaResult.bundleId ? (
@@ -336,7 +336,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
                                                     onClick={() => void applyOtaUpdate(otaResult.bundleId!)}
                                                     className="px-3.5 py-2 rounded-xl bg-[#6B8E6D] hover:bg-[#5a7a5c] text-white text-[10px] font-bold uppercase tracking-widest"
                                                 >
-                                                    Terapkan
+                                                    Update
                                                 </button>
                                             ) : (
                                                 <button

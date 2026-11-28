@@ -679,13 +679,13 @@ const App: React.FC = () => {
               className="pointer-events-auto flex items-center justify-center gap-2.5 py-2 px-4 rounded-full bg-[#2C2420]/95 backdrop-blur-md text-white text-xs font-medium shadow-xl whitespace-nowrap border border-white/10"
             >
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span>Update tersedia</span>
+              <span>Update available</span>
               <button
                 type="button"
                 onClick={() => void applyOtaUpdate(otaUpdate.bundleId)}
                 className="px-2.5 py-0.5 rounded-full bg-[#638367] hover:bg-[#527056] text-white text-xs font-semibold cursor-pointer"
               >
-                Terapkan
+                Update
               </button>
               <button
                 type="button"

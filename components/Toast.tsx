@@ -57,37 +57,39 @@ export const Toast: React.FC<ToastProps> = ({
 
     // Render via portal to document.body to escape all stacking contexts
     return ReactDOM.createPortal(
-        <AnimatePresence>
-            {isVisible && (
-                <motion.div
-                    initial={{ opacity: 0, y: -20, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.96 }}
-                    transition={{ type: 'spring', damping: 24, stiffness: 300 }}
-                    className="fixed top-14 md:top-[72px] left-1/2 -translate-x-1/2 z-[99999] w-auto max-w-[92vw] md:max-w-md pointer-events-auto"
-                >
-                    <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-xl shadow-lg ${getStyle()}`}>
-                        {getIcon()}
-                        <span className="text-sm font-medium text-[#3D3028] dark:text-stone-200 leading-snug">{message}</span>
-                    </div>
-
-                    {/* Auto-dismiss progress bar */}
-                    {type !== 'loading' && (
-                        <div className="absolute bottom-0 left-4 right-4 h-[2px] rounded-full overflow-hidden opacity-30">
-                            <motion.div
-                                initial={{ width: '100%' }}
-                                animate={{ width: '0%' }}
-                                transition={{ duration: duration / 1000, ease: 'linear' }}
-                                className={`h-full rounded-full ${
-                                    type === 'success' ? 'bg-emerald-500' :
-                                    type === 'error' ? 'bg-red-500' : 'bg-sky-500'
-                                }`}
-                            />
+        <div className="fixed top-14 md:top-[72px] inset-x-0 z-[99999] flex justify-center px-4 pointer-events-none">
+            <AnimatePresence>
+                {isVisible && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -20, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -10, scale: 0.96 }}
+                        transition={{ type: 'spring', damping: 24, stiffness: 300 }}
+                        className="relative w-auto max-w-[92vw] md:max-w-md pointer-events-auto"
+                    >
+                        <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-xl shadow-lg ${getStyle()}`}>
+                            {getIcon()}
+                            <span className="text-sm font-medium text-[#3D3028] dark:text-stone-200 leading-snug">{message}</span>
                         </div>
-                    )}
-                </motion.div>
-            )}
-        </AnimatePresence>,
+
+                        {/* Auto-dismiss progress bar */}
+                        {type !== 'loading' && (
+                            <div className="absolute bottom-0 left-4 right-4 h-[2px] rounded-full overflow-hidden opacity-30">
+                                <motion.div
+                                    initial={{ width: '100%' }}
+                                    animate={{ width: '0%' }}
+                                    transition={{ duration: duration / 1000, ease: 'linear' }}
+                                    className={`h-full rounded-full ${
+                                        type === 'success' ? 'bg-emerald-500' :
+                                        type === 'error' ? 'bg-red-500' : 'bg-sky-500'
+                                    }`}
+                                />
+                            </div>
+                        )}
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>,
         document.body
     );
 };
