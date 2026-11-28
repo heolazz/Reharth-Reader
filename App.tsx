@@ -59,6 +59,13 @@ const App: React.FC = () => {
   const { toast, showToast, hideToast } = useToast();
   const { isOnline, registerOnReconnect } = useNetworkStatus();
   const [showOnlineBanner, setShowOnlineBanner] = useState(false);
+  const [offlineBannerDismissed, setOfflineBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    if (isOnline) {
+      setOfflineBannerDismissed(false);
+    }
+  }, [isOnline]);
 
   // PWA install prompt — must listen globally before NavBar mounts
   const [installPrompt, setInstallPrompt] = useState<any>(null);
@@ -616,28 +623,44 @@ const App: React.FC = () => {
 
       {/* Network Status Banner */}
       <AnimatePresence>
-        {!isOnline && (
+        {!isOnline && !offlineBannerDismissed && (
           <motion.div
-            initial={{ y: 40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
             transition={{ type: 'spring', damping: 20 }}
-            className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[9999] flex items-center justify-center gap-2 py-1.5 px-4 rounded-full bg-[#3D3028]/90 backdrop-blur-md text-white text-xs font-medium shadow-lg pointer-events-none whitespace-nowrap"
+            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] flex items-center justify-center gap-2.5 py-2 px-4 rounded-full bg-[#3D3028]/95 backdrop-blur-md text-white text-xs font-medium shadow-xl whitespace-nowrap"
           >
             <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
-            Offline — reading from local cache
+            <span>Offline — reading from local cache</span>
+            <button
+              type="button"
+              onClick={() => setOfflineBannerDismissed(true)}
+              aria-label="Close offline notice"
+              className="ml-1 w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white/90 text-xs leading-none cursor-pointer"
+            >
+              ✕
+            </button>
           </motion.div>
         )}
         {showOnlineBanner && isOnline && (
           <motion.div
-            initial={{ y: 40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
             transition={{ type: 'spring', damping: 20 }}
-            className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[9999] flex items-center justify-center gap-2 py-1.5 px-4 rounded-full bg-[#4A7C59]/90 backdrop-blur-md text-white text-xs font-medium shadow-lg pointer-events-none whitespace-nowrap"
+            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] flex items-center justify-center gap-2.5 py-2 px-4 rounded-full bg-[#4A7C59]/95 backdrop-blur-md text-white text-xs font-medium shadow-xl whitespace-nowrap"
           >
             <span className="w-2 h-2 rounded-full bg-green-300 animate-pulse" />
-            Back online — refreshing your library...
+            <span>Back online — refreshing your library...</span>
+            <button
+              type="button"
+              onClick={() => setShowOnlineBanner(false)}
+              aria-label="Close online notice"
+              className="ml-1 w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white/90 text-xs leading-none cursor-pointer"
+            >
+              ✕
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
