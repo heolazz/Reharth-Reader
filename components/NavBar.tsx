@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { motion } from 'framer-motion';
 import { Library, Layers, Sprout, Search, BookOpen, User, Compass, Download } from 'lucide-react';
 import { Page } from '../types';
@@ -39,7 +40,8 @@ export const NavBar: React.FC<NavBarProps> = ({ currentPage, onNavigate, searchQ
 
     // Hide install button if already standalone or if not supported/available
     // On iOS we still show it if NOT standalone to provide instructions
-    const shouldShowInstall = (!isStandalone && (installPrompt || isIOS));
+    const isNativeApp = Capacitor.isNativePlatform();
+    const shouldShowInstall = (!isNativeApp && !isStandalone && (installPrompt || isIOS));
 
     const handleInstallClick = async () => {
         if (isIOS) {

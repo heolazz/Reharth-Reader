@@ -618,23 +618,23 @@ const App: React.FC = () => {
       <AnimatePresence>
         {!isOnline && (
           <motion.div
-            initial={{ y: -60, opacity: 0 }}
+            initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -60, opacity: 0 }}
+            exit={{ y: 40, opacity: 0 }}
             transition={{ type: 'spring', damping: 20 }}
-            className="fixed top-0 left-0 right-0 z-[9999] flex items-center justify-center gap-2 py-2.5 px-4 bg-gradient-to-r from-[#3D3028] to-[#5C463A] text-white text-xs font-medium shadow-lg"
+            className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[9999] flex items-center justify-center gap-2 py-1.5 px-4 rounded-full bg-[#3D3028]/90 backdrop-blur-md text-white text-xs font-medium shadow-lg pointer-events-none whitespace-nowrap"
           >
             <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
-            You're offline — reading from local cache
+            Offline — reading from local cache
           </motion.div>
         )}
         {showOnlineBanner && isOnline && (
           <motion.div
-            initial={{ y: -60, opacity: 0 }}
+            initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -60, opacity: 0 }}
+            exit={{ y: 40, opacity: 0 }}
             transition={{ type: 'spring', damping: 20 }}
-            className="fixed top-0 left-0 right-0 z-[9999] flex items-center justify-center gap-2 py-2.5 px-4 bg-gradient-to-r from-[#4A7C59] to-[#6B9E7A] text-white text-xs font-medium shadow-lg"
+            className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[9999] flex items-center justify-center gap-2 py-1.5 px-4 rounded-full bg-[#4A7C59]/90 backdrop-blur-md text-white text-xs font-medium shadow-lg pointer-events-none whitespace-nowrap"
           >
             <span className="w-2 h-2 rounded-full bg-green-300 animate-pulse" />
             Back online — refreshing your library...
