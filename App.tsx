@@ -622,48 +622,50 @@ const App: React.FC = () => {
       />
 
       {/* Network Status Banner */}
-      <AnimatePresence>
-        {!isOnline && !offlineBannerDismissed && (
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-            transition={{ type: 'spring', damping: 20 }}
-            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] flex items-center justify-center gap-2.5 py-2 px-4 rounded-full bg-[#3D3028]/95 backdrop-blur-md text-white text-xs font-medium shadow-xl whitespace-nowrap"
-          >
-            <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
-            <span>Offline — reading from local cache</span>
-            <button
-              type="button"
-              onClick={() => setOfflineBannerDismissed(true)}
-              aria-label="Close offline notice"
-              className="ml-1 w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white/90 text-xs leading-none cursor-pointer"
+      <div className="fixed bottom-20 inset-x-0 z-[9999] flex justify-center px-4 pointer-events-none">
+        <AnimatePresence>
+          {!isOnline && !offlineBannerDismissed && (
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 20, opacity: 0 }}
+              transition={{ type: 'spring', damping: 20 }}
+              className="pointer-events-auto flex items-center justify-center gap-2.5 py-2 px-4 rounded-full bg-[#3D3028]/95 backdrop-blur-md text-white text-xs font-medium shadow-xl whitespace-nowrap"
             >
-              ✕
-            </button>
-          </motion.div>
-        )}
-        {showOnlineBanner && isOnline && (
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-            transition={{ type: 'spring', damping: 20 }}
-            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] flex items-center justify-center gap-2.5 py-2 px-4 rounded-full bg-[#4A7C59]/95 backdrop-blur-md text-white text-xs font-medium shadow-xl whitespace-nowrap"
-          >
-            <span className="w-2 h-2 rounded-full bg-green-300 animate-pulse" />
-            <span>Back online — refreshing your library...</span>
-            <button
-              type="button"
-              onClick={() => setShowOnlineBanner(false)}
-              aria-label="Close online notice"
-              className="ml-1 w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white/90 text-xs leading-none cursor-pointer"
+              <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
+              <span>Offline — reading from local cache</span>
+              <button
+                type="button"
+                onClick={() => setOfflineBannerDismissed(true)}
+                aria-label="Close offline notice"
+                className="ml-1 w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white/90 text-xs leading-none cursor-pointer"
+              >
+                ✕
+              </button>
+            </motion.div>
+          )}
+          {showOnlineBanner && isOnline && (
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 20, opacity: 0 }}
+              transition={{ type: 'spring', damping: 20 }}
+              className="pointer-events-auto flex items-center justify-center gap-2.5 py-2 px-4 rounded-full bg-[#4A7C59]/95 backdrop-blur-md text-white text-xs font-medium shadow-xl whitespace-nowrap"
             >
-              ✕
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <span className="w-2 h-2 rounded-full bg-green-300 animate-pulse" />
+              <span>Back online — refreshing your library...</span>
+              <button
+                type="button"
+                onClick={() => setShowOnlineBanner(false)}
+                aria-label="Close online notice"
+                className="ml-1 w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white/90 text-xs leading-none cursor-pointer"
+              >
+                ✕
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* 2D Library View - Fade out when reading */}
       <div
