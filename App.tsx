@@ -25,6 +25,7 @@ import { saveBook, getAllBooks, deleteBook } from './utils/db';
 import { useAuthStore } from './stores/useAuthStore';
 import { useThemeStore } from './stores/useThemeStore';
 import { useNetworkStatus } from './hooks/useNetworkStatus';
+import { initOtaUpdater, applyOtaUpdate, OtaUpdateInfo } from './utils/otaUpdater';
 
 // URL Helper
 const slugify = (text: string) => {
@@ -60,6 +61,11 @@ const App: React.FC = () => {
   const { isOnline, registerOnReconnect } = useNetworkStatus();
   const [showOnlineBanner, setShowOnlineBanner] = useState(false);
   const [offlineBannerDismissed, setOfflineBannerDismissed] = useState(false);
+  const [otaUpdate, setOtaUpdate] = useState<OtaUpdateInfo | null>(null);
+
+  useEffect(() => {
+    void initOtaUpdater((info) => setOtaUpdate(info));
+  }, []);
 
   useEffect(() => {
     if (isOnline) {
@@ -659,6 +665,33 @@ const App: React.FC = () => {
                 onClick={() => setShowOnlineBanner(false)}
                 aria-label="Close online notice"
                 className="ml-1 w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white/90 text-xs leading-none cursor-pointer"
+              >
+                ✕
+              </button>
+            </motion.div>
+          )}
+          {otaUpdate && isOnline && !showOnlineBanner && (
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 20, opacity: 0 }}
+              transition={{ type: 'spring', damping: 20 }}
+              className="pointer-events-auto flex items-center justify-center gap-2.5 py-2 px-4 rounded-full bg-[#2C2420]/95 backdrop-blur-md text-white text-xs font-medium shadow-xl whitespace-nowrap border border-white/10"
+            >
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <span>Update tersedia</span>
+              <button
+                type="button"
+                onClick={() => void applyOtaUpdate(otaUpdate.bundleId)}
+                className="px-2.5 py-0.5 rounded-full bg-[#638367] hover:bg-[#527056] text-white text-xs font-semibold cursor-pointer"
+              >
+                Terapkan
+              </button>
+              <button
+                type="button"
+                onClick={() => setOtaUpdate(null)}
+                aria-label="Close update notice"
+                className="w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white/90 text-xs leading-none cursor-pointer"
               >
                 ✕
               </button>

@@ -9,11 +9,18 @@ interface RemoteOtaManifest {
   url: string;
 }
 
+export interface OtaUpdateInfo {
+  bundleId: string;
+  version: string;
+}
+
 /**
  * Checks for self-hosted OTA web bundle updates on native platforms.
- * Fails silently when offline so the app continues using the local bundle.
+ * Stages the update for next launch and notifies the UI so the user can apply immediately.
  */
-export async function initOtaUpdater(): Promise<void> {
+export async function initOtaUpdater(
+  onUpdateReady?: (info: OtaUpdateInfo) => void
+): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
 
   try {
@@ -21,8 +28,8 @@ export async function initOtaUpdater(): Promise<void> {
 
     const response = await CapacitorHttp.get({
       url: `${OTA_VERSION_URL}?t=${Date.now()}`,
-      connectTimeout: 5000,
-      readTimeout: 5000,
+      connectTimeout: 15000,
+      readTimeout: 15000,
     });
 
     if (response.status !== 200 || !response.data) return;
@@ -49,7 +56,15 @@ export async function initOtaUpdater(): Promise<void> {
     });
 
     await CapacitorUpdater.next({ id: bundle.id });
-  } catch {
-    // Offline or no OTA release yet; keep running local bundle silently.
+    onUpdateReady?.({ bundleId: bundle.id, version: manifest.version });
+  } catch (err) {
+    console.warn('OTA update check skipped:', err);
   }
+}
+
+/**
+ * Immediately activates the downloaded OTA bundle and reloads the WebView.
+ */
+export async function applyOtaUpdate(bundleId: string): Promise<void> {
+  await CapacitorUpdater.set({ id: bundleId });
 }
