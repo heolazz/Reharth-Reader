@@ -820,6 +820,18 @@ const App: React.FC = () => {
           onNavigate={(page) => {
             setCurrentPage(page);
           }}
+          onClearBookCache={(bookIds) => {
+            const idSet = new Set(bookIds);
+            setBooks(prev => prev.map(b => {
+              if (!idSet.has(b.id)) return b;
+              const updated = { ...b };
+              delete updated.epubData;
+              if (updated.fileUrl) {
+                delete updated.content;
+              }
+              return updated;
+            }));
+          }}
         />
       )}
 

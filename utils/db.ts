@@ -80,6 +80,124 @@ export const deleteBook = async (id: string) => {
     return db.delete(BOOKS_STORE, id);
 };
 
+// --- STORAGE & CACHE MANAGEMENT ---
+export interface CachedBookStorageInfo {
+    id: string;
+    title: string;
+    author: string;
+    fileType: 'text' | 'epub';
+    color: string;
+    coverUrl?: string;
+    coverImage?: string;
+    bytes: number;
+    isLocalOnly: boolean;
+    lastReadDate?: number;
+}
+
+export interface OfflineStorageStats {
+    books: CachedBookStorageInfo[];
+    totalBookBytes: number;
+    usageBytes?: number;
+    quotaBytes?: number;
+}
+
+const textEncoder = new TextEncoder();
+
+export const calculateBookStorageBytes = (book: Book): number => {
+    let bytes = 0;
+    if (book.epubData) {
+        bytes += book.epubData.byteLength;
+    }
+    if (book.content) {
+        bytes += textEncoder.encode(book.content).byteLength;
+    }
+    if (book.coverImage && book.coverImage.startsWith('data:')) {
+        bytes += textEncoder.encode(book.coverImage).byteLength;
+    }
+    return bytes;
+};
+
+export const getOfflineStorageStats = async (): Promise<OfflineStorageStats> => {
+    const db = await initDB();
+    const allBooks = await db.getAll(BOOKS_STORE);
+
+    const cachedBooks: CachedBookStorageInfo[] = [];
+    let totalBookBytes = 0;
+
+    for (const book of allBooks) {
+        const hasOfflinePayload = Boolean(book.epubData || book.content);
+        if (!hasOfflinePayload) continue;
+
+        const bytes = calculateBookStorageBytes(book);
+        totalBookBytes += bytes;
+        cachedBooks.push({
+            id: book.id,
+            title: book.title,
+            author: book.author,
+            fileType: book.fileType,
+            color: book.color,
+            coverUrl: book.coverUrl,
+            coverImage: book.coverImage,
+            bytes,
+            isLocalOnly: !book.fileUrl,
+            lastReadDate: book.lastReadDate,
+        });
+    }
+
+    cachedBooks.sort((a, b) => b.bytes - a.bytes);
+
+    let usageBytes: number | undefined;
+    let quotaBytes: number | undefined;
+    try {
+        if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
+            const estimate = await navigator.storage.estimate();
+            usageBytes = estimate.usage;
+            quotaBytes = estimate.quota;
+        }
+    } catch {
+        // Ignore storage estimate errors on unsupported webviews
+    }
+
+    return {
+        books: cachedBooks,
+        totalBookBytes,
+        usageBytes,
+        quotaBytes,
+    };
+};
+
+export const clearBookOfflineCache = async (bookId: string): Promise<void> => {
+    const db = await initDB();
+    const existing = await db.get(BOOKS_STORE, bookId);
+    if (!existing) return;
+
+    const updated: Book = { ...existing };
+    delete updated.epubData;
+    delete updated.content;
+    await db.put(BOOKS_STORE, updated);
+};
+
+export const clearAllBooksOfflineCache = async (): Promise<string[]> => {
+    const db = await initDB();
+    const tx = db.transaction(BOOKS_STORE, 'readwrite');
+    const store = tx.objectStore(BOOKS_STORE);
+    const allBooks = await store.getAll();
+    const clearedIds: string[] = [];
+
+    for (const book of allBooks) {
+        if (book.epubData || book.content) {
+            const updated: Book = { ...book };
+            delete updated.epubData;
+            delete updated.content;
+            await store.put(updated);
+            clearedIds.push(book.id);
+        }
+    }
+
+    await tx.done;
+    return clearedIds;
+};
+
 // --- HIGHLIGHTS ---
 export const saveHighlight = async (highlight: Highlight) => {
     const db = await initDB();

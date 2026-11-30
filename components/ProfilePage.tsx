@@ -2,20 +2,35 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     ArrowLeft, Camera, LogOut, Loader2,
-    User, Mail, Globe, AtSign, Quote, LayoutDashboard, RefreshCw
+    User, Mail, Globe, AtSign, Quote, LayoutDashboard, RefreshCw,
+    HardDrive, Trash2, BookOpen
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { Page } from '../types';
 import { useAuthStore } from '../stores/useAuthStore';
 import { Toast, useToast } from './Toast';
 import { checkOtaUpdate, applyOtaUpdate, OtaCheckResult } from '../utils/otaUpdater';
+import {
+    getOfflineStorageStats,
+    clearBookOfflineCache,
+    clearAllBooksOfflineCache,
+    OfflineStorageStats,
+} from '../utils/db';
 
 interface ProfilePageProps {
     onBack: () => void;
     onNavigate?: (page: Page) => void;
+    onClearBookCache?: (bookIds: string[]) => void;
 }
 
-export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) => {
+const formatBytes = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+};
+
+export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate, onClearBookCache }) => {
     const { user, signOut } = useAuthStore();
     const { toast, showToast, hideToast } = useToast();
 
@@ -28,6 +43,57 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
     const [otaChecking, setOtaChecking] = useState(false);
     const [otaResult, setOtaResult] = useState<OtaCheckResult | null>(null);
     const isNativeApp = Capacitor.isNativePlatform();
+
+    const [storageStats, setStorageStats] = useState<OfflineStorageStats | null>(null);
+    const [storageLoading, setStorageLoading] = useState(false);
+    const [clearingBookId, setClearingBookId] = useState<string | null>(null);
+    const [clearingAll, setClearingAll] = useState(false);
+    const [showClearAllConfirm, setShowClearAllConfirm] = useState(false);
+
+    const loadStorageStats = async () => {
+        try {
+            setStorageLoading(true);
+            const stats = await getOfflineStorageStats();
+            setStorageStats(stats);
+        } catch (error) {
+            console.error('Failed to load offline storage stats:', error);
+        } finally {
+            setStorageLoading(false);
+        }
+    };
+
+    const handleClearBookCache = async (bookId: string, title: string) => {
+        try {
+            setClearingBookId(bookId);
+            await clearBookOfflineCache(bookId);
+            onClearBookCache?.([bookId]);
+            await loadStorageStats();
+            showToast(`Offline data removed for "${title}"`, 'success');
+        } catch (error) {
+            console.error('Failed to clear book cache:', error);
+            showToast('Failed to remove offline data', 'error');
+        } finally {
+            setClearingBookId(null);
+        }
+    };
+
+    const handleClearAllCache = async () => {
+        try {
+            setClearingAll(true);
+            const clearedIds = await clearAllBooksOfflineCache();
+            if (clearedIds.length > 0) {
+                onClearBookCache?.(clearedIds);
+            }
+            await loadStorageStats();
+            setShowClearAllConfirm(false);
+            showToast('All offline book data cleared', 'success');
+        } catch (error) {
+            console.error('Failed to clear all book cache:', error);
+            showToast('Failed to clear offline data', 'error');
+        } finally {
+            setClearingAll(false);
+        }
+    };
 
     const handleCheckUpdates = async () => {
         setOtaChecking(true);
@@ -61,6 +127,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
     useEffect(() => {
         if (user) loadProfile();
     }, [user]);
+
+    useEffect(() => {
+        void loadStorageStats();
+    }, []);
 
     const loadProfile = async () => {
         try {
@@ -354,9 +424,179 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onBack, onNavigate }) 
                                 )}
                             </div>
                         </form>
+
+                        {/* --- OFFLINE STORAGE MANAGER --- */}
+                        <div className="mt-10 pt-8 border-t border-[#3D3028]/10 dark:border-white/10 space-y-4">
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-lg bg-[#F8F5F1] dark:bg-[#141414] border border-[#3D3028]/10 dark:border-white/10 flex items-center justify-center text-[#6B8E6D]">
+                                        <HardDrive size={16} />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-sm font-bold text-[#3D3028] dark:text-[#F5F5F4]">
+                                            Offline Storage
+                                        </h2>
+                                        <p className="text-xs text-[#3D3028]/50 dark:text-[#F5F5F4]/50">
+                                            {storageLoading && !storageStats
+                                                ? 'Calculating...'
+                                                : `${formatBytes(storageStats?.totalBookBytes ?? 0)} used • ${storageStats?.books.length ?? 0} ${storageStats?.books.length === 1 ? 'book' : 'books'}`}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => void loadStorageStats()}
+                                        disabled={storageLoading}
+                                        title="Refresh storage usage"
+                                        className="p-2 rounded-xl bg-[#F8F5F1] dark:bg-[#141414] border border-[#3D3028]/10 dark:border-white/10 text-[#3D3028]/70 dark:text-[#F5F5F4]/70 hover:text-[#3D3028] dark:hover:text-white transition-colors"
+                                    >
+                                        <RefreshCw size={14} className={storageLoading ? 'animate-spin' : ''} />
+                                    </button>
+                                    {storageStats && storageStats.books.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowClearAllConfirm(true)}
+                                            disabled={clearingAll}
+                                            className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-[#B91C1C] dark:text-red-400 text-[10px] font-bold uppercase tracking-widest transition-colors"
+                                        >
+                                            Clear All
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {storageStats?.quotaBytes && storageStats.quotaBytes > 0 && (
+                                <div className="space-y-1.5">
+                                    <div className="h-1.5 w-full rounded-full bg-[#3D3028]/10 dark:bg-white/10 overflow-hidden">
+                                        <div
+                                            className="h-full rounded-full bg-[#6B8E6D] transition-all duration-500"
+                                            style={{
+                                                width: `${Math.min(100, Math.max(2, ((storageStats.usageBytes ?? storageStats.totalBookBytes) / storageStats.quotaBytes) * 100))}%`,
+                                            }}
+                                        />
+                                    </div>
+                                    <div className="flex justify-between text-[10px] text-[#3D3028]/40 dark:text-[#F5F5F4]/40 font-medium">
+                                        <span>Books cache: {formatBytes(storageStats.totalBookBytes)}</span>
+                                        <span>Device quota: {formatBytes(storageStats.quotaBytes)}</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            {storageStats && storageStats.books.length === 0 ? (
+                                <div className="p-4 rounded-xl bg-[#F8F5F1] dark:bg-[#141414] border border-[#3D3028]/5 dark:border-white/10 text-center">
+                                    <p className="text-xs text-[#3D3028]/50 dark:text-[#F5F5F4]/50">
+                                        No books cached offline yet. Books you open are saved here for offline reading.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                                    {storageStats?.books.map((cachedBook) => {
+                                        const isClearing = clearingBookId === cachedBook.id;
+                                        const coverSrc = cachedBook.coverUrl || cachedBook.coverImage;
+                                        return (
+                                            <div
+                                                key={cachedBook.id}
+                                                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F8F5F1]/60 dark:bg-[#141414] border border-[#3D3028]/10 dark:border-white/10"
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div
+                                                        className="w-9 h-12 rounded-md overflow-hidden shrink-0 flex items-center justify-center border border-[#3D3028]/10 dark:border-white/10"
+                                                        style={{ backgroundColor: coverSrc ? undefined : cachedBook.color || '#6B8E6D' }}
+                                                    >
+                                                        {coverSrc ? (
+                                                            <img src={coverSrc} alt={cachedBook.title} className="w-full h-full object-cover" />
+                                                        ) : (
+                                                            <BookOpen size={14} className="text-white/80" />
+                                                        )}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs font-semibold text-[#3D3028] dark:text-[#F5F5F4] truncate">
+                                                            {cachedBook.title}
+                                                        </p>
+                                                        <p className="text-[11px] text-[#3D3028]/50 dark:text-[#F5F5F4]/50 truncate">
+                                                            {cachedBook.author || 'Unknown Author'}
+                                                        </p>
+                                                        <div className="flex items-center gap-2 mt-0.5">
+                                                            <span className="text-[10px] font-bold text-[#6B8E6D]">
+                                                                {formatBytes(cachedBook.bytes)}
+                                                            </span>
+                                                            {cachedBook.isLocalOnly && (
+                                                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-semibold uppercase tracking-wider">
+                                                                    Local only
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={isClearing || clearingAll}
+                                                    onClick={() => void handleClearBookCache(cachedBook.id, cachedBook.title)}
+                                                    title="Remove offline data"
+                                                    className="p-2 rounded-lg text-[#3D3028]/40 dark:text-[#F5F5F4]/40 hover:text-[#B91C1C] dark:hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0 disabled:opacity-50"
+                                                >
+                                                    {isClearing ? (
+                                                        <Loader2 size={15} className="animate-spin" />
+                                                    ) : (
+                                                        <Trash2 size={15} />
+                                                    )}
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
                     </motion.div>
                 </div>
             </div>
+
+            {/* --- CLEAR ALL CACHE MODAL --- */}
+            <AnimatePresence>
+                {showClearAllConfirm && (
+                    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowClearAllConfirm(false)}
+                            className="absolute inset-0 bg-[#3D3028]/40 dark:bg-black/70 backdrop-blur-sm"
+                        />
+                        <motion.div
+                            initial={{ scale: 0.95, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.95, opacity: 0 }}
+                            className="bg-white dark:bg-[#141414] dark:border dark:border-white/10 w-full max-w-sm rounded-2xl p-8 shadow-2xl relative z-10 text-center"
+                        >
+                            <h3 className="font-serif text-2xl text-[#3D3028] dark:text-[#F5F5F4] mb-2">Clear offline cache?</h3>
+                            <p className="text-[#3D3028]/50 dark:text-[#F5F5F4]/50 text-sm mb-8">
+                                This will free up {formatBytes(storageStats?.totalBookBytes ?? 0)} on your device. Books in your cloud library can be re-downloaded anytime.
+                            </p>
+                            <div className="flex flex-col gap-3">
+                                <button
+                                    type="button"
+                                    disabled={clearingAll}
+                                    onClick={() => void handleClearAllCache()}
+                                    className="w-full py-3 bg-[#B91C1C] text-white rounded-xl font-bold uppercase text-[10px] tracking-widest shadow-lg hover:bg-[#991B1B] flex items-center justify-center gap-2 disabled:opacity-50"
+                                >
+                                    {clearingAll ? <Loader2 size={14} className="animate-spin" /> : 'Yes, Clear All'}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={clearingAll}
+                                    onClick={() => setShowClearAllConfirm(false)}
+                                    className="w-full py-3 text-[#3D3028]/60 dark:text-[#F5F5F4]/60 hover:bg-[#3D3028]/5 dark:hover:bg-white/10 rounded-xl font-bold uppercase text-[10px] tracking-widest"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
 
             {/* --- LOGOUT MODAL --- */}
             <AnimatePresence>
